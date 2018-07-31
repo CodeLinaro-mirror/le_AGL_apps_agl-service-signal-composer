@@ -370,9 +370,9 @@ json_object * Signal::average(int seconds) const
 	int nbElt = 0;
 	std::stringstream errorMsg;
 
-	if(history_.empty() && seconds < 0)
+	if(history_.empty())
 	{
-		errorMsg << "There are no historized values or you requested a negative time interval for that signal: " << id_;
+		errorMsg << "There is no historized values for that signal: " << id_;
 		return json_object_new_string(errorMsg.str().c_str());
 	}
 
@@ -417,9 +417,9 @@ json_object *Signal::minimum(int seconds) const
 	double min = DBL_MAX;
 	std::stringstream errorMsg;
 
-	if(history_.empty() && seconds < 0)
+	if(history_.empty())
 	{
-		errorMsg << "There is no historized values or you requested a negative time interval for that signal: " << id_;
+		errorMsg << "There is no historized values for that signal: " << id_;
 		return json_object_new_string(errorMsg.str().c_str());
 	}
 
@@ -464,8 +464,8 @@ json_object * Signal::maximum(int seconds) const
 	double max = 0.0;
 	std::stringstream errorMsg;
 
-	if(history_.empty() && seconds < 0) {
-		errorMsg << "There is no historized values or you requested a negative time interval for that signal: " << id_;
+	if(history_.empty()) {
+		errorMsg << "There is no historized values for that signal: " << id_;
 		return json_object_new_string(errorMsg.str().c_str());
 	}
 
