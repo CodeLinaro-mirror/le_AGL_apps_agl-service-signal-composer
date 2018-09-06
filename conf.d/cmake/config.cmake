@@ -74,6 +74,8 @@ set (PKG_REQUIRED_LIST
 	afb-daemon>=4.0
 	libmicrohttpd>=0.9.55
 	uuid
+    afb-helpers
+    ctl-utilities
 )
 
 # Prefix path where will be installed the files
