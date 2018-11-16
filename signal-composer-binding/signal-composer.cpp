@@ -135,7 +135,7 @@ int Composer::loadOneSourceAPI(json_object* sourceJ)
 	if(ctlConfig_ && ctlConfig_->requireJ)
 	{
 		const char* requireS = json_object_to_json_string(ctlConfig_->requireJ);
-		if(!strcasestr(requireS, api) && !strcasestr(api, afbBindingV2.api))
+		if(!strcasestr(requireS, api) && !strcasestr(api, afbBindingV3root->apiname))
 			{AFB_WARNING("Caution! You don't specify the API source as required in the metadata section. This API '%s' may not be initialized", api);}
 	}
 
@@ -173,7 +173,7 @@ int Composer::loadSourcesAPI(AFB_ApiT apihandle, CtlSectionT* section, json_obje
 		{
 			wrap_json_pack(&sigCompJ, "{ss,ss,ss}",
 			"uid", "Signal-Composer-service",
-			"api", afbBindingV2.api,
+			"api", afbBindingV3root->apiname,
 			"info", "Api on behalf the virtual signals are sent");
 
 			if(json_object_is_type(sourcesJ, json_type_array))
@@ -193,11 +193,11 @@ int Composer::loadSourcesAPI(AFB_ApiT apihandle, CtlSectionT* section, json_obje
 		}
 		else
 		{
-			if (err = composer.loadOneSourceAPI(sourcesJ))
+			if ( (err = composer.loadOneSourceAPI(sourcesJ)) )
 				return err;
 			if (sigCompJ)
 			{
-				if (err = composer.loadOneSourceAPI(sigCompJ))
+				if ( (err = composer.loadOneSourceAPI(sigCompJ)) )
 					return err;
 			}
 		}
@@ -421,35 +421,38 @@ void Composer::destroyContext(void* ctx)
 	delete(reinterpret_cast<clientAppCtx*>(ctx));
 }
 
-int Composer::loadConfig(std::string& filepath)
+int Composer::loadConfig(AFB_ApiT api, std::string& filepath)
 {
 	const char *dirList= getenv("CONTROL_CONFIG_PATH");
 	if (!dirList) dirList=CONTROL_CONFIG_PATH;
 	filepath.append(":");
 	filepath.append(dirList);
-	const char *configPath = CtlConfigSearch(nullptr, filepath.c_str(), "control");
+	const char *configPath = CtlConfigSearch(api, filepath.c_str(), "control");
 
 	if (!configPath) {
-		AFB_ApiError(apiHandle, "CtlPreInit: No control-* config found invalid JSON %s ", filepath.c_str());
+		AFB_ERROR_V3("CtlPreInit: No control-* config found invalid JSON %s ", filepath.c_str());
 		return -1;
 	}
 
 	// create one API per file
-	ctlConfig_ = CtlLoadMetaData(nullptr, configPath);
+	ctlConfig_ = CtlLoadMetaData(api, configPath);
 	if (!ctlConfig_) {
-		AFB_ApiError(apiHandle, "CtrlPreInit No valid control config file in:\n-- %s", configPath);
+		AFB_ERROR_V3("CtrlPreInit No valid control config file in:\n-- %s", configPath);
 		return -1;
 	}
 
-	if (ctlConfig_->api) {
-		int err = afb_daemon_rename_api(ctlConfig_->api);
+	// Save the config in the api userdata field
+	afb_api_set_userdata(api, ctlConfig_);
+
+	if (ctlConfig_->api and strcmp(ctlConfig_->api, api->apiname)) {
+		int err = afb_api_add_alias(api, afbBindingV3.api, ctlConfig_->api);
 		if (err) {
-			AFB_ApiError(apiHandle, "Fail to rename api to:%s", ctlConfig_->api);
+			AFB_ERROR_V3("Fail to rename api to:%s", ctlConfig_->api);
 			return -1;
 		}
 	}
 
-	int err= CtlLoadSections(nullptr, ctlConfig_, ctlSections_);
+	int err= CtlLoadSections(api, ctlConfig_, ctlSections_);
 	return err;
 }
 

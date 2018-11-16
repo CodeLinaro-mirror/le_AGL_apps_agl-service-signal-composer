@@ -49,7 +49,7 @@ public:
 	static Composer& instance();
 	static void* createContext(void* ctx);
 	static void destroyContext(void* ctx);
-	int loadConfig(std::string& filepath);
+	int loadConfig(AFB_ApiT api, std::string& filepath);
 	int loadSources(json_object* sourcesJ);
 	int loadSignals(json_object* signalsJ);
 	int initSignals();
